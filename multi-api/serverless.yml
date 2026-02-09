@@ -1,0 +1,60 @@
+org: agrawal
+service: multi-api
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  environment:
+    USERS_TABLE: users
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+          Resource:
+            - arn:aws:dynamodb:${aws:region}:*:table/users
+
+functions:
+  createUser:
+  handler: handler.createUser
+  events:
+    - httpApi:
+        path: /user
+        method: post
+        authorizer:
+          type: jwt
+          identitySource: $request.header.Authorization
+          issuerUrl: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_OHXiXxbSj
+          audience:
+            - 7nbi4msocahj0p3ullqiuesevn
+
+
+  getUser:
+    handler: handler.getUser
+    events:
+      - httpApi:
+          path: /user/{userId}
+          method: get
+          authorizer:
+            type: jwt
+            identitySource: $request.header.Authorization
+            issuerUrl: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_OHXiXxbSj
+            audience:
+              - 7nbi4msocahj0p3ullqiuesevn
+
+resources:
+  Resources:
+    usersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: users  
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
